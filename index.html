@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мой Интернет-Магазин — Каталог товаров</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
+
+  <!-- Всплывающие уведомления -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ШАПКА САЙТА (HEADER) -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between gap-4">
+      
+      <!-- Логотип / Название магазина -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-blue-700 transition-colors">
+          🛍️
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-lg sm:text-xl leading-tight">Мой Магазин</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Каталог товаров и онлайн-заказ</p>
+        </div>
+      </a>
+
+      <!-- Кнопки управления и корзины -->
+      <div class="flex items-center gap-2.5">
+        
+        <!-- Кнопка "Добавить товар" -->
+        <button 
+          onclick="openAddProductModal()" 
+          class="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all"
+        >
+          <span class="text-base leading-none">＋</span>
+          <span>Добавить товар</span>
+        </button>
+
+        <!-- Кнопка "Заказы" (для владельца) -->
+        <button 
+          onclick="openOrdersModal()" 
+          title="Список поступивших заказов"
+          class="relative bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+        >
+          <span>📋</span>
+          <span class="hidden sm:inline">Заказы</span>
+          <span id="orders-count-badge" class="hidden bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <!-- Кнопка "Корзина" (для покупателей) -->
+        <button 
+          onclick="openDrawer('cart-drawer')" 
+          class="relative bg-slate-900 hover:bg-slate-800 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition-all"
+        >
+          <span>🛒</span>
+          <span class="hidden sm:inline">Корзина</span>
+          <span class="cart-count-badge hidden bg-blue-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    
+    <!-- ПАНЕЛЬ ПОИСКА И ФИЛЬТРОВ -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-8 shadow-sm space-y-4">
+      
+      <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        
+        <!-- Поле поиска -->
+        <div class="relative flex-1 max-w-lg">
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Поиск по названию или описанию..." 
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+          >
+          <span class="absolute left-3.5 top-3 text-slate-400 text-sm">🔍</span>
+        </div>
+
+        <!-- Сортировка и опции -->
+        <div class="flex flex-wrap items-center gap-3">
+          
+          <select id="sort-select" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:border-blue-500">
+            <option value="newest">Сначала новые</option>
+            <option value="price-asc">Сначала дешевле</option>
+            <option value="price-desc">Сначала дороже</option>
+            <option value="title">По алфавиту (А-Я)</option>
+          </select>
+
+          <label class="flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="filter-instock" class="rounded text-blue-600 focus:ring-0">
+            <span>В наличии</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="filter-onsale" class="rounded text-blue-600 focus:ring-0">
+            <span>Со скидкой</span>
+          </label>
+
+        </div>
+
+      </div>
+
+      <!-- Плашки категорий -->
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+        <div id="category-filter-container" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <!-- Категории генерируются динамически -->
+        </div>
+
+        <span id="products-count" class="text-xs text-slate-400 whitespace-nowrap pl-4">Товаров: 0</span>
+      </div>
+
+    </div>
+
+    <!-- ПУСТОЙ КАТАЛОГ (СТАРТОВОЕ СОСТОЯНИЕ) -->
+    <div id="catalog-empty-state" class="bg-white rounded-3xl border border-slate-200 p-8 sm:p-14 text-center max-w-xl mx-auto shadow-sm my-8 hidden">
+      <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">
+        📦
+      </div>
+      <h2 class="text-xl font-bold text-slate-900 mb-2">Каталог товаров пока пуст</h2>
+      <p class="text-sm text-slate-500 mb-6 leading-relaxed">
+        Вы можете выложить свой собственный товар (фото, название, цену и описание) или добавить готовые примеры, чтобы посмотреть, как выглядит магазин.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button onclick="openAddProductModal()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all">
+          ＋ Добавить первый товар
+        </button>
+        <button onclick="addDemoProducts()" class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          Заполнить примерами (Демо)
+        </button>
+      </div>
+    </div>
+
+    <!-- СЕТКА ТОВАРОВ -->
+    <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <!-- Заполняется через app.js -->
+    </div>
+
+  </main>
+
+  <!-- ПОДВАЛ (FOOTER) -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>© 2026 Мой Интернет-Магазин. Все права защищены.</div>
+      <div class="flex items-center gap-4">
+        <button onclick="addDemoProducts()" class="text-blue-600 hover:underline">Добавить демо-товары</button>
+        <button onclick="clearAllProducts()" class="text-slate-400 hover:text-rose-500">Очистить каталог</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================================================== -->
+  <!-- МОДАЛЬНЫЕ ОКНА И БОКОВЫЕ ПАНЕЛИ -->
+  <!-- ==================================================== -->
+
+  <!-- 1. МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ ТОВАРА -->
+  <div id="product-modal" class="modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-content w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('product-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm">✕</button>
+      
+      <h3 id="product-modal-title" class="text-lg font-bold text-slate-900 mb-1">Добавить новый товар</h3>
+      <p class="text-xs text-slate-500 mb-5">Заполните информацию о товаре, и он сразу появится на сайте для покупки.</p>
+
+      <form id="product-form" onsubmit="handleSaveProduct(event)" class="space-y-4">
+        
+        <!-- Название товара -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Название товара <span class="text-rose-500">*</span></label>
+          <input type="text" id="product-title" required placeholder="Например, Хлопковая футболка Oversize" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+        </div>
+
+        <!-- Категория и Артикул -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Категория</label>
+            <input type="text" id="product-category" placeholder="Одежда, Электроника, Дом..." list="category-suggestions" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+            <datalist id="category-suggestions">
+              <option value="Одежда">
+              <option value="Электроника">
+              <option value="Дом и уют">
+              <option value="Аксессуары">
+              <option value="Обувь">
+              <option value="Косметика">
+              <option value="Книги">
+              <option value="Еда и напитки">
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Артикул / Код</label>
+            <input type="text" id="product-sku" placeholder="ART-101 (необязательно)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <!-- Цена, Старая цена, Количество на складе -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Цена (₽) <span class="text-rose-500">*</span></label>
+            <input type="number" id="product-price" required min="0" step="1" placeholder="1990" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Старая цена (₽)</label>
+            <input type="number" id="product-old-price" min="0" step="1" placeholder="2500 (скидка)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">В наличии (шт.)</label>
+            <input type="number" id="product-stock" required min="0" value="10" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <!-- Описание товара -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Описание товара</label>
+          <textarea id="product-desc" rows="3" placeholder="Укажите материал, размеры, ключевые особенности и комплектацию..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <!-- Блок загрузки фотографии -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+          <label class="block text-xs font-semibold text-slate-700">Изображение товара</label>
+          
+          <div class="flex items-center gap-4">
+            <!-- Превью изображения -->
+            <div id="image-preview-container" class="w-20 h-20 bg-white border border-slate-200 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 text-center p-1">
+              <span class="text-xs text-slate-400">Нет фото</span>
+            </div>
+
+            <div class="flex-1 space-y-2">
+              <!-- Загрузка файла с устройства -->
+              <div>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium text-slate-700 cursor-pointer shadow-xs">
+                  <span>📁 Загрузить файл с устройства</span>
+                  <input type="file" id="product-img-file" accept="image/*" onchange="handleImageFileUpload(event)" class="hidden">
+                </label>
+              </div>
+
+              <!-- Или прямая ссылка на фото -->
+              <div>
+                <input type="url" id="product-img-url" placeholder="Или вставьте ссылку на фото (https://...)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-800 focus:outline-none focus:border-blue-500">
+              </div>
+            </div>
+          </div>
+
+          <!-- Готовые пресеты фото для быстрого выбора -->
+          <div class="pt-2 border-t border-slate-200">
+            <span class="text-[11px] text-slate-400 block mb-1.5">Или выберите быстрый шаблон фото:</span>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button type="button" onclick="selectPresetIcon('https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&auto=format&fit=crop&q=60')" class="px-2 py-1 bg-white border border-slate-200 hover:bg-blue-50 rounded-md text-[11px] text-slate-700">👕 Одежда</button>
+              <button type="button" onclick="selectPresetIcon('https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=60')" class="px-2 py-1 bg-white border border-slate-200 hover:bg-blue-50 rounded-md text-[11px] text-slate-700">🎧 Наушники</button>
+              <button type="button" onclick="selectPresetIcon('https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=500&auto=format&fit=crop&q=60')" class="px-2 py-1 bg-white border border-slate-200 hover:bg-blue-50 rounded-md text-[11px] text-slate-700">☕ Кружка</button>
+              <button type="button" onclick="selectPresetIcon('https://images.unsplash.com/photo-1627123424574-724758594e93?w=500&auto=format&fit=crop&q=60')" class="px-2 py-1 bg-white border border-slate-200 hover:bg-blue-50 rounded-md text-[11px] text-slate-700">💼 Кошелек</button>
+              <button type="button" onclick="removeImage()" class="px-2 py-1 bg-white border border-slate-200 hover:bg-rose-50 text-rose-600 rounded-md text-[11px]">✕ Убрать</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Кнопки сохранения -->
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+            Отмена
+          </button>
+          <button type="submit" id="product-modal-submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition-all">
+            Сохранить и выложить товар
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. БОКОВАЯ КОРЗИНА (CART DRAWER) -->
+  <div id="cart-drawer" class="drawer-overlay fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end">
+    <div class="drawer-panel w-full max-w-md bg-white h-full flex flex-col justify-between shadow-2xl p-6 relative">
+      
+      <!-- Заголовок корзины -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛒</span>
+          <h2 class="font-bold text-slate-900 text-base">Корзина покупок</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearCart()" class="text-xs text-slate-400 hover:text-rose-600">Очистить</button>
+          <button onclick="closeDrawer('cart-drawer')" class="text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm">✕</button>
+        </div>
+      </div>
+
+      <!-- Список товаров в корзине -->
+      <div class="flex-1 overflow-y-auto py-4 space-y-3">
+        
+        <!-- Пустая корзина -->
+        <div id="cart-empty-state" class="py-16 text-center text-slate-400">
+          <div class="text-4xl mb-2">🛒</div>
+          <div class="font-semibold text-slate-700 text-sm mb-1">Корзина пуста</div>
+          <p class="text-xs text-slate-400 mb-4">Выберите понравившийся товар в каталоге.</p>
+          <button onclick="closeDrawer('cart-drawer')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">
+            Перейти к каталогу
+          </button>
+        </div>
+
+        <div id="cart-items-container" class="space-y-3">
+          <!-- Заполняется через app.js -->
+        </div>
+
+      </div>
+
+      <!-- Итоги и кнопка оформления -->
+      <div id="cart-footer-state" class="pt-4 border-t border-slate-100 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-slate-600 font-medium">Итого к оплате:</span>
+          <span id="cart-total-price" class="text-xl font-bold text-slate-900">0 ₽</span>
+        </div>
+
+        <button onclick="openCheckoutModal()" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+          <span>Перейти к оформлению заказа</span>
+          <span>→</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 3. МОДАЛЬНОЕ ОКНО ОФОРМЛЕНИЯ ЗАКАЗА (CHECKOUT) -->
+  <div id="checkout-modal" class="modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-content w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('checkout-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm">✕</button>
+
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Оформление заказа</h3>
+      <p class="text-xs text-slate-500 mb-4">Укажите контактные данные для доставки и связи.</p>
+
+      <!-- Состав заказа мини-список -->
+      <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 mb-4">
+        <div class="text-xs font-semibold text-slate-700 mb-2">Выбранные товары:</div>
+        <div id="checkout-items-preview" class="divide-y divide-slate-200/60 max-h-32 overflow-y-auto pr-1"></div>
+        <div class="flex justify-between pt-2 mt-2 border-t border-slate-200 text-xs font-bold text-slate-900">
+          <span>Сумма заказа:</span>
+          <span id="checkout-total-sum" class="text-blue-600">0 ₽</span>
+        </div>
+      </div>
+
+      <form id="checkout-form" onsubmit="handlePlaceOrder(event)" class="space-y-4">
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ваше имя <span class="text-rose-500">*</span></label>
+            <input type="text" id="order-name" required placeholder="Иван Иванов" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Номер телефона <span class="text-rose-500">*</span></label>
+            <input type="tel" id="order-phone" required placeholder="+7 (999) 000-00-00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <!-- Способ доставки -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Способ доставки</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="border border-slate-200 rounded-xl p-2.5 text-center cursor-pointer hover:bg-slate-50 flex flex-col items-center justify-center">
+              <input type="radio" name="delivery_method" value="Курьер" checked class="accent-blue-600 mb-1">
+              <span class="text-xs font-medium text-slate-800">Курьер</span>
+            </label>
+            <label class="border border-slate-200 rounded-xl p-2.5 text-center cursor-pointer hover:bg-slate-50 flex flex-col items-center justify-center">
+              <input type="radio" name="delivery_method" value="Самовывоз" class="accent-blue-600 mb-1">
+              <span class="text-xs font-medium text-slate-800">Самовывоз</span>
+            </label>
+            <label class="border border-slate-200 rounded-xl p-2.5 text-center cursor-pointer hover:bg-slate-50 flex flex-col items-center justify-center">
+              <input type="radio" name="delivery_method" value="СДЭК / Почта" class="accent-blue-600 mb-1">
+              <span class="text-xs font-medium text-slate-800">СДЭК / Почта</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Адрес доставки -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Адрес доставки</label>
+          <input type="text" id="order-address" placeholder="Город, улица, дом, квартира" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500">
+        </div>
+
+        <!-- Способ оплаты -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Способ оплаты</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="border border-slate-200 rounded-xl p-2 text-center cursor-pointer hover:bg-slate-50 flex flex-col items-center justify-center">
+              <input type="radio" name="payment_method" value="При получении" checked class="accent-blue-600 mb-1">
+              <span class="text-[11px] font-medium text-slate-800">При получении</span>
+            </label>
+            <label class="border border-slate-200 rounded-xl p-2 text-center cursor-pointer hover:bg-slate-50 flex flex-col items-center justify-center">
+              <input type="radio" name="payment_method" value="Картой онлайн" class="accent-blue-600 mb-1">
+              <span class="text-[11px] font-medium text-slate-800">Картой онлайн</span>
+            </label>
+            <label class="border border-slate-200 rounded-xl p-2 text-center cursor-pointer hover:bg-slate-50 flex flex-col items-center justify-center">
+              <input type="radio" name="payment_method" value="СБП" class="accent-blue-600 mb-1">
+              <span class="text-[11px] font-medium text-slate-800">СБП</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Комментарий -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Комментарий к заказу (необязательно)</label>
+          <textarea id="order-comment" rows="2" placeholder="Удобное время доставки, код домофона..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all">
+          Подтвердить и отправить заказ
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. МОДАЛЬНОЕ ОКНО УСПЕШНОГО ЗАКАЗА -->
+  <div id="order-success-modal" class="modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-content w-full max-w-md bg-white rounded-3xl p-2 shadow-2xl relative">
+      <div id="order-success-body"></div>
+    </div>
+  </div>
+
+  <!-- 5. МОДАЛЬНОЕ ОКНО СПИСКА ЗАКАЗОВ (ДЛЯ ВЛАДЕЛЬЦА) -->
+  <div id="orders-modal" class="modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-content w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('orders-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm">✕</button>
+
+      <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Поступившие заказы</h3>
+          <p class="text-xs text-slate-500">Управление заказами от клиентов магазина</p>
+        </div>
+      </div>
+
+      <div id="orders-list-container" class="space-y-4">
+        <!-- Заполняется через app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. МОДАЛЬНОЕ ОКНО ПОДРОБНОГО ПРОСМОТРА ТОВАРА -->
+  <div id="detail-modal" class="modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-content w-full max-w-2xl bg-white rounded-3xl overflow-hidden shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('detail-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-white shadow-sm border border-slate-200 flex items-center justify-center text-sm z-10">✕</button>
+      <div id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Скрипты -->
+  <script src="app.js"></script>
+</body>
+</html>
